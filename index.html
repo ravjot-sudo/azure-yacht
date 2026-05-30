@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AZURE — Luxury Yacht Charters</title>
+  <meta name="description" content="Charter the world's most extraordinary yachts. Azure offers unparalleled luxury experiences across the world's most coveted waters." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <style>
+    /* ─────────────────────────────────────────────
+       DESIGN TOKENS
+    ───────────────────────────────────────────── */
+    :root {
+      --bg:        #05080F;
+      --navy:      #0A1628;
+      --surface:   #0D1F38;
+      --gold:      #C9A84C;
+      --gold-lt:   #E8C97A;
+      --gold-dim:  rgba(201,168,76,0.25);
+      --gold-faint:rgba(201,168,76,0.08);
+      --blue:      #1565C0;
+      --blue-lt:   #00B4D8;
+      --text:      #F5F0E8;
+      --text-60:   rgba(245,240,232,0.6);
+      --text-35:   rgba(245,240,232,0.35);
+      --glass:     rgba(10,22,40,0.55);
+      --serif:     'Cormorant Garamond', Georgia, serif;
+      --sans:      'DM Sans', system-ui, sans-serif;
+      --ease:      cubic-bezier(0.25,0.46,0.45,0.94);
+    }
+
+    /* ─────────────────────────────────────────────
+       RESET
+    ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-weight: 300;
+      overflow-x: hidden;
+      cursor: none;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; }
+
+    /* ─────────────────────────────────────────────
+       CUSTOM CURSOR
+    ───────────────────────────────────────────── */
+    #cur {
+      position: fixed; top: 0; left: 0; z-index: 9999;
+      width: 8px; height: 8px;
+      background: var(--gold);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%,-50%);
+      transition: width .25s, height .25s, background .25s;
+      mix-blend-mode: screen;
+    }
+    #cur-ring {
+      position: fixed; top: 0; left: 0; z-index: 9998;
+      width: 36px; height: 36px;
+      border: 1px solid rgba(201,168,76,.5);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%,-50%);
+      transition: width .3s, height .3s, opacity .3s;
+    }
+    .cur-grow #cur { width: 16px; height: 16px; }
+    .cur-grow #cur-ring { width: 56px; height: 56px; opacity: .8; }
+
+    /* ─────────────────────────────────────────────
+       LOADER
+    ───────────────────────────────────────────── */
+    #loader {
+      position: fixed; inset: 0; z-index: 10000;
+      background: var(--bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2rem;
+    }
+    .ld-logo {
+      font-family: var(--serif);
+      font-size: clamp(2.5rem,6vw,5rem);
+      font-weight: 300;
+      letter-spacing: .5em;
+      color: var(--gold);
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .ld-bar-wrap {
+      width: 220px; height: 1px;
+      background: rgba(201,168,76,.15);
+    }
+    .ld-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-lt));
+      width: 0; transition: width .1s;
+    }
+    .ld-pct {
+      font-size: .65rem; letter-spacing: .35em;
+      text-transform: uppercase; color: var(--text-60);
+    }
+
+    /* ─────────────────────────────────────────────
+       NAVIGATION
+    ───────────────────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.8rem 5rem;
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      background: rgba(5,8,15,.5);
+      border-bottom: 1px solid rgba(201,168,76,.08);
+      transition: padding .4s var(--ease), background .4s;
+    }
+    nav.compact { padding: 1.1rem 5rem; background: rgba(5,8,15,.9); }
+    .nav-logo {
+      font-family: var(--serif);
+      font-size: 1.7rem; font-weight: 400;
+      letter-spacing: .4em; color: var(--gold);
+    }
+    .nav-links { display: flex; gap: 3.5rem; list-style: none; }
+    .nav-links a {
+      font-size: .72rem; font-weight: 500;
+      letter-spacing: .18em; text-transform: uppercase;
+      color: var(--text-60); position: relative;
+      transition: color .3s;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute;
+      bottom: -4px; left: 0;
+      width: 0; height: 1px;
+      background: var(--gold);
+      transition: width .35s var(--ease);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a:hover::after { width: 100%; }
+    .nav-cta {
+      padding: .55rem 1.8rem !important;
+      border: 1px solid var(--gold) !important;
+      color: var(--gold) !important;
+      border-radius: 2px;
+      transition: background .3s, color .3s !important;
+    }
+    .nav-cta::after { display: none !important; }
+    .nav-cta:hover { background: var(--gold) !important; color: var(--bg) !important; }
+
+    /* ─────────────────────────────────────────────
+       HERO
+    ───────────────────────────────────────────── */
+    #hero {
+      position: relative; width: 100%; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    #hero-canvas {
+      position: absolute; inset: 0; z-index: 0;
+    }
+    #hero-canvas canvas { width: 100% !important; height: 100% !important; }
+    .hero-vignette {
+      position: absolute; inset: 0; z-index: 1;
+      background:
+        radial-gradient(ellipse at 50% 100%, rgba(5,8,15,.9) 0%, transparent 70%),
+        radial-gradient(ellipse at 50% 0%, rgba(5,8,15,.6) 0%, transparent 50%),
+        linear-gradient(to bottom, rgba(5,8,15,.25) 0%, transparent 30%, rgba(5,8,15,.7) 80%);
+    }
+    .hero-content {
+      position: relative; z-index: 2;
+      text-align: center; padding: 0 2rem;
+      max-width: 1000px;
+    }
+    .hero-eyebrow {
+      font-size: .68rem; font-weight: 500;
+      letter-spacing: .5em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 2rem;
+      display: flex; align-items: center; justify-content: center; gap: 1rem;
+      opacity: 0;
+    }
+    .hero-eyebrow::before, .hero-eyebrow::after {
+      content: ''; flex: 1; max-width: 80px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+    .hero-eyebrow::after { background: linear-gradient(90deg, var(--gold), transparent); }
+    .hero-h1 {
+      font-family: var(--serif);
+      font-size: clamp(4rem, 10vw, 10rem);
+      font-weight: 300; line-height: .95;
+      letter-spacing: -.01em; color: var(--text);
+      margin-bottom: 1.5rem;
+    }
+    .hero-h1 .line { display: block; overflow: hidden; }
+    .hero-h1 .word {
+      display: inline-block;
+      transform: translateY(115%);
+    }
+    .hero-h1 em { font-style: italic; color: var(--gold-lt); }
+    .hero-sub {
+      font-size: clamp(.9rem, 1.4vw, 1.1rem);
+      color: var(--text-60); line-height: 1.9;
+      max-width: 480px; margin: 0 auto 3rem;
+      opacity: 0;
+    }
+    .hero-actions {
+      display: flex; align-items: center; justify-content: center;
+      gap: 2.5rem; opacity: 0;
+    }
+    .btn-primary {
+      display: inline-block;
+      padding: 1.05rem 3.5rem;
+      background: var(--gold); color: var(--bg);
+      font-size: .72rem; font-weight: 600;
+      letter-spacing: .22em; text-transform: uppercase;
+      transition: background .3s, transform .3s, box-shadow .3s;
+      clip-path: polygon(0 0,100% 0,100% 72%,93% 100%,0 100%);
+    }
+    .btn-primary:hover {
+      background: var(--gold-lt);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(201,168,76,.25);
+    }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: .75rem;
+      font-size: .72rem; font-weight: 500; letter-spacing: .18em;
+      text-transform: uppercase; color: var(--text-60);
+      transition: color .3s;
+    }
+    .btn-ghost:hover { color: var(--text); }
+    .btn-ghost svg { transition: transform .3s; }
+    .btn-ghost:hover svg { transform: translateX(5px); }
+    .hero-scroll {
+      position: absolute; bottom: 2.5rem; left: 50%;
+      transform: translateX(-50%); z-index: 2;
+      display: flex; flex-direction: column; align-items: center; gap: .6rem;
+      opacity: 0;
+    }
+    .scroll-lbl {
+      font-size: .6rem; letter-spacing: .35em;
+      text-transform: uppercase; color: var(--text-35);
+    }
+    .scroll-line {
+      width: 1px; height: 55px;
+      background: linear-gradient(to bottom, var(--gold), transparent);
+      animation: scrollPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes scrollPulse {
+      0%,100% { opacity:1; transform:scaleY(1); }
+      50%      { opacity:.3; transform:scaleY(.6); }
+    }
+
+    /* ─────────────────────────────────────────────
+       MARQUEE
+    ───────────────────────────────────────────── */
+    .marquee-wrap {
+      overflow: hidden;
+      border-top: 1px solid var(--gold-dim);
+      border-bottom: 1px solid var(--gold-dim);
+      padding: .9rem 0;
+      background: var(--gold-faint);
+    }
+    .marquee-track {
+      display: flex; gap: 3rem;
+      animation: marqueeRoll 30s linear infinite;
+      width: max-content;
+    }
+    .m-item {
+      display: flex; align-items: center; gap: 2rem;
+      white-space: nowrap;
+      font-size: .68rem; font-weight: 500;
+      letter-spacing: .35em; text-transform: uppercase;
+      color: var(--gold);
+    }
+    .m-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--gold); opacity: .4; }
+    @keyframes marqueeRoll {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    /* ─────────────────────────────────────────────
+       STATS
+    ───────────────────────────────────────────── */
+    .stats-section {
+      background: var(--navy);
+      border-bottom: 1px solid rgba(201,168,76,.1);
+      padding: 5rem 0;
+    }
+    .stats-grid {
+      max-width: 1400px; margin: 0 auto; padding: 0 5rem;
+      display: grid; grid-template-columns: repeat(4,1fr);
+    }
+    .stat {
+      text-align: center; padding: 2rem 1rem;
+      border-right: 1px solid rgba(201,168,76,.1);
+    }
+    .stat:last-child { border-right: none; }
+    .stat-num {
+      font-family: var(--serif);
+      font-size: clamp(2.8rem,4.5vw,4.5rem);
+      font-weight: 300; color: var(--gold); line-height: 1;
+      margin-bottom: .5rem;
+    }
+    .stat-lbl {
+      font-size: .68rem; letter-spacing: .3em;
+      text-transform: uppercase; color: var(--text-60);
+    }
+
+    /* ─────────────────────────────────────────────
+       SHARED LAYOUT
+    ───────────────────────────────────────────── */
+    .section { padding: 9rem 0; }
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 0 5rem; }
+    .s-label {
+      display: flex; align-items: center; gap: 1rem;
+      font-size: .62rem; font-weight: 600;
+      letter-spacing: .45em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 1.4rem;
+    }
+    .s-label::before { content:''; width:40px; height:1px; background:var(--gold); }
+    .s-title {
+      font-family: var(--serif);
+      font-size: clamp(2.4rem,5vw,4.5rem);
+      font-weight: 300; line-height: 1.05;
+      color: var(--text); margin-bottom: 1.5rem;
+    }
+    .s-title em { font-style: italic; color: var(--gold-lt); }
+    .s-body {
+      font-size: .975rem; line-height: 1.95;
+      color: var(--text-60); max-width: 500px;
+    }
+
+    /* ─────────────────────────────────────────────
+       FLEET
+    ───────────────────────────────────────────── */
+    #fleet { background: var(--bg); }
+    .fleet-head {
+      display: flex; align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 4rem;
+    }
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      grid-template-rows: auto auto;
+      gap: 1.5rem;
+    }
+    .y-card {
+      position: relative; overflow: hidden;
+      border: 1px solid rgba(201,168,76,.1);
+      background: var(--surface);
+      transition: border-color .45s, transform .45s var(--ease);
+      transform-style: preserve-3d;
+    }
+    .y-card:hover { border-color: var(--gold-dim); transform: translateY(-10px); }
+    .y-card.tall { grid-row: span 2; }
+    .y-vis {
+      width: 100%;
+      position: relative; overflow: hidden;
+    }
+    .y-card:not(.tall) .y-vis { aspect-ratio: 16/9; }
+    .y-card.tall .y-vis { aspect-ratio: 9/14; }
+    /* Oceanic gradient backgrounds per card */
+    .y-vis-inner {
+      position: absolute; inset: 0;
+      transition: transform .6s var(--ease);
+    }
+    .y-card:hover .y-vis-inner { transform: scale(1.06); }
+    .y-v1 { background: linear-gradient(160deg, #061828 0%, #0D2840 40%, #0A1E35 100%); }
+    .y-v2 { background: linear-gradient(160deg, #071520 0%, #0B2235 50%, #0D1A30 100%); }
+    .y-v3 { background: linear-gradient(160deg, #0A1828 0%, #152E45 50%, #0D2038 100%); }
+    /* Ocean floor glow */
+    .y-glow {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 60%;
+      background: radial-gradient(ellipse at 50% 100%, rgba(21,101,192,.3) 0%, transparent 70%);
+    }
+    /* Horizon line */
+    .y-horizon {
+      position: absolute; left: 0; right: 0;
+      height: 1px; top: 45%;
+      background: linear-gradient(90deg, transparent, rgba(0,180,216,.4), rgba(201,168,76,.2), transparent);
+    }
+    /* Yacht silhouette (CSS) */
+    .y-ship {
+      position: absolute;
+      bottom: 35%; left: 50%;
+      transform: translateX(-50%);
+      width: 55%; height: 12%;
+    }
+    .y-hull {
+      width: 100%; height: 100%;
+      background: rgba(201,168,76,.12);
+      clip-path: polygon(4% 100%, 96% 100%, 82% 35%, 65% 15%, 50% 5%, 35% 15%, 18% 35%);
+    }
+    .y-hull::after {
+      content:''; position: absolute;
+      bottom: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity: .5;
+    }
+    .y-mast {
+      position: absolute;
+      bottom: 85%; left: 46%;
+      width: 2px; height: 180%;
+      background: linear-gradient(to top, rgba(201,168,76,.4), transparent);
+    }
+    .y-boom {
+      position: absolute;
+      bottom: 170%; left: 47%;
+      width: 30%; height: 1px;
+      background: linear-gradient(90deg, rgba(201,168,76,.3), transparent);
+      transform-origin: left center;
+      transform: rotate(-8deg);
+    }
+    /* Reflection */
+    .y-reflection {
+      position: absolute; bottom: 0; left: 50%;
+      transform: translateX(-50%) scaleY(-1);
+      width: 55%; height: 10%; opacity: .2;
+    }
+    .y-ref-hull {
+      width: 100%; height: 100%;
+      background: rgba(201,168,76,.15);
+      clip-path: polygon(4% 0%, 96% 0%, 82% 65%, 50% 95%, 18% 65%);
+    }
+    /* Water shimmer */
+    .y-shimmer {
+      position: absolute; bottom: 33%;
+      left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(0,180,216,.6), rgba(201,168,76,.3), transparent);
+      animation: yShimmer 2.5s ease-in-out infinite;
+    }
+    @keyframes yShimmer {
+      0%,100% { opacity:.6; transform:scaleX(.85); }
+      50%      { opacity:1;  transform:scaleX(1); }
+    }
+    /* Stars */
+    .y-stars {
+      position: absolute; inset: 0;
+    }
+    .y-star {
+      position: absolute;
+      width: 1px; height: 1px;
+      background: rgba(201,168,76,.7);
+      border-radius: 50%;
+      animation: twinkle var(--d,3s) ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%,100% { opacity:.2; } 50% { opacity:1; }
+    }
+    .y-info { padding: 1.6rem 1.8rem; }
+    .y-tag { font-size:.58rem; letter-spacing:.35em; text-transform:uppercase; color:var(--gold); margin-bottom:.5rem; }
+    .y-name { font-family:var(--serif); font-size:1.5rem; font-weight:400; color:var(--text); margin-bottom:.6rem; }
+    .y-specs {
+      display:flex; gap:1.5rem; flex-wrap:wrap;
+      font-size:.72rem; color:var(--text-60); margin-bottom:1.2rem;
+    }
+    .y-spec { display:flex; align-items:center; gap:.35rem; }
+    .y-price { font-family:var(--serif); font-size:1.15rem; color:var(--gold); }
+    .y-price span { font-size:.68rem; color:var(--text-35); margin-left:.3rem; }
+    .y-cta {
+      display:inline-flex; align-items:center; gap:.5rem;
+      margin-top:1rem; font-size:.68rem; font-weight:500;
+      letter-spacing:.15em; text-transform:uppercase; color:var(--text-35);
+      transition: color .3s; border-top: 1px solid rgba(201,168,76,.1);
+      padding-top:1.2rem; width:100%;
+    }
+    .y-cta:hover { color:var(--gold); }
+    .y-cta svg { transition:transform .3s; }
+    .y-cta:hover svg { transform:translateX(4px); }
+
+    /* ─────────────────────────────────────────────
+       EXPERIENCE
+    ───────────────────────────────────────────── */
+    #experience { background: var(--navy); overflow:hidden; }
+    .exp-inner {
+      display:grid; grid-template-columns:1fr 1fr;
+      gap:8rem; align-items:center;
+    }
+    .exp-list { margin-top:3rem; }
+    .exp-item {
+      display:flex; align-items:flex-start; gap:1.5rem;
+      padding:2rem 0; border-bottom:1px solid rgba(201,168,76,.1);
+      transition: padding-left .3s var(--ease);
+    }
+    .exp-item:hover { padding-left:.6rem; }
+    .exp-n {
+      font-family:var(--serif); font-size:.9rem;
+      color:var(--gold); opacity:.4; min-width:2rem; padding-top:.2rem;
+    }
+    .exp-title { font-family:var(--serif); font-size:1.3rem; font-weight:400; color:var(--text); margin-bottom:.35rem; }
+    .exp-body { font-size:.82rem; color:var(--text-60); line-height:1.75; }
+    /* Visual panel */
+    .exp-visual { position:relative; }
+    .exp-panel {
+      width:100%; aspect-ratio:3/4;
+      background: linear-gradient(170deg, #0D2040 0%, #091828 60%, #050D1A 100%);
+      border:1px solid rgba(201,168,76,.1);
+      position:relative; overflow:hidden;
+    }
+    .exp-panel::before {
+      content:''; position:absolute; inset:0;
+      background:
+        radial-gradient(ellipse at 40% 70%, rgba(21,101,192,.2) 0%, transparent 60%),
+        radial-gradient(ellipse at 70% 25%, rgba(201,168,76,.06) 0%, transparent 55%);
+    }
+    /* Compass rose */
+    .compass {
+      position:absolute; top:50%; left:50%;
+      transform:translate(-50%,-50%);
+      width:220px; height:220px; opacity:.2; z-index:1;
+    }
+    .c-ring {
+      position:absolute; inset:0;
+      border:1px solid var(--gold); border-radius:50%;
+      animation:cSpin 40s linear infinite;
+    }
+    .c-ring:nth-child(2) { inset:15%; animation-duration:28s; animation-direction:reverse; }
+    .c-ring:nth-child(3) { inset:30%; animation-duration:20s; }
+    .c-ring:nth-child(4) { inset:45%; animation-duration:14s; animation-direction:reverse; }
+    @keyframes cSpin { to { transform:rotate(360deg); } }
+    .c-cross { position:absolute; inset:0; }
+    .c-cross::before,.c-cross::after {
+      content:''; position:absolute; background:var(--gold);
+      left:50%; top:50%; transform:translate(-50%,-50%);
+    }
+    .c-cross::before { width:1px; height:75%; }
+    .c-cross::after  { width:75%; height:1px; }
+    /* Floating badge */
+    .exp-badge {
+      position:absolute; bottom:2rem; left:-2rem;
+      padding:1.4rem 1.8rem;
+      background:rgba(5,8,15,.85);
+      backdrop-filter:blur(12px);
+      border:1px solid var(--gold-dim);
+    }
+    .exp-badge-num {
+      font-family:var(--serif); font-size:3rem;
+      font-weight:300; color:var(--gold); line-height:1;
+    }
+    .exp-badge-lbl {
+      font-size:.65rem; letter-spacing:.25em;
+      text-transform:uppercase; color:var(--text-60);
+      margin-top:.3rem;
+    }
+    /* Award tag */
+    .exp-award {
+      position:absolute; top:2rem; right:-1.5rem;
+      padding:.9rem 1.2rem;
+      background:rgba(5,8,15,.85);
+      backdrop-filter:blur(12px);
+      border:1px solid rgba(201,168,76,.15);
+      display:flex; flex-direction:column; align-items:center; gap:.3rem;
+    }
+    .exp-award-star { color:var(--gold); font-size:.9rem; letter-spacing:.1em; }
+    .exp-award-lbl { font-size:.58rem; letter-spacing:.2em; text-transform:uppercase; color:var(--text-60); }
+
+    /* ─────────────────────────────────────────────
+       DESTINATIONS
+    ───────────────────────────────────────────── */
+    #destinations { background:var(--bg); }
+    .dest-head { text-align:center; margin-bottom:4rem; }
+    .dest-head .s-label { justify-content:center; }
+    .dest-head .s-label::before { display:none; }
+    .dest-grid {
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      grid-template-rows:auto auto;
+      gap:1rem;
+    }
+    .d-card {
+      position:relative; overflow:hidden;
+      border:1px solid rgba(201,168,76,.1);
+      cursor:none; transition: border-color .4s, transform .4s var(--ease);
+    }
+    .d-card:hover { border-color:var(--gold-dim); transform:translateY(-6px); }
+    .d-card.d-wide { grid-column:span 2; }
+    .d-card.d-tall { grid-row:span 2; }
+    .d-bg {
+      width:100%;
+      position:relative; overflow:hidden;
+    }
+    .d-card:not(.d-wide):not(.d-tall) .d-bg { aspect-ratio:1; }
+    .d-card.d-wide .d-bg { aspect-ratio:2/1.15; }
+    .d-card.d-tall .d-bg { aspect-ratio:1/2.35; }
+    .d-inner { position:absolute; inset:0; transition:transform .6s var(--ease); }
+    .d-card:hover .d-inner { transform:scale(1.05); }
+    /* Destination gradients */
+    .d-g1 { background:linear-gradient(145deg,#071A35,#0F2E55,#0A2040); }
+    .d-g2 { background:linear-gradient(145deg,#0A1A35,#12305A,#0D2348); }
+    .d-g3 { background:linear-gradient(145deg,#0A2230,#12384A,#0D2838); }
+    .d-g4 { background:linear-gradient(145deg,#1A1535,#2A2050,#1A1540); }
+    .d-g5 { background:linear-gradient(145deg,#1F1808,#352C10,#281E08); }
+    .d-g6 { background:linear-gradient(145deg,#0C1830,#183050,#0F2040); }
+    .d-glow {
+      position:absolute;
+      border-radius:50%; filter:blur(50px);
+      animation:dGlow 5s ease-in-out infinite;
+    }
+    @keyframes dGlow {
+      0%,100% { opacity:.25; transform:scale(1); }
+      50%      { opacity:.45; transform:scale(1.3); }
+    }
+    .dgl1 { width:60%; height:60%; top:20%; left:20%; background:#1565C0; }
+    .dgl2 { width:50%; height:50%; top:30%; left:25%; background:#0D6EFD; }
+    .dgl3 { width:55%; height:55%; top:20%; left:25%; background:#00B4D8; }
+    .dgl4 { width:60%; height:60%; top:15%; left:15%; background:#6610F2; animation-delay:1s; }
+    .dgl5 { width:55%; height:55%; top:25%; left:20%; background:#C9A84C; animation-delay:2s; }
+    .dgl6 { width:50%; height:50%; top:30%; left:30%; background:#0891B2; animation-delay:.5s; }
+    .d-info {
+      position:absolute; bottom:0; left:0; right:0;
+      padding:1.5rem 1.8rem;
+      background:linear-gradient(to top, rgba(5,8,15,.95) 0%, transparent 100%);
+    }
+    .d-name {
+      font-family:var(--serif); font-size:1.5rem;
+      font-weight:400; color:var(--text); margin-bottom:.3rem;
+    }
+    .d-card.d-wide .d-name { font-size:2.2rem; }
+    .d-card.d-tall .d-name { font-size:2rem; }
+    .d-meta { font-size:.65rem; letter-spacing:.22em; color:var(--gold); text-transform:uppercase; }
+
+    /* ─────────────────────────────────────────────
+       TESTIMONIALS
+    ───────────────────────────────────────────── */
+    #testimonials { background:var(--navy); }
+    .test-head { text-align:center; margin-bottom:4rem; }
+    .test-head .s-label { justify-content:center; }
+    .test-head .s-label::before { display:none; }
+    .test-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; }
+    .t-card {
+      padding:2.5rem;
+      background:var(--glass); backdrop-filter:blur(12px);
+      border:1px solid rgba(201,168,76,.1);
+      position:relative;
+      transition:border-color .4s, transform .4s;
+    }
+    .t-card:hover { border-color:var(--gold-dim); transform:translateY(-6px); }
+    .t-card::before {
+      content:''; position:absolute;
+      top:0; left:0; right:0; height:2px;
+      background:linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity:0; transition:opacity .4s;
+    }
+    .t-card:hover::before { opacity:1; }
+    .t-quote {
+      font-family:var(--serif); font-size:6rem;
+      line-height:.8; color:var(--gold); opacity:.15;
+      position:absolute; top:.8rem; left:1.8rem;
+    }
+    .t-stars { display:flex; gap:3px; margin-bottom:1.2rem; }
+    .t-star { color:var(--gold); font-size:.75rem; }
+    .t-text {
+      font-family:var(--serif); font-size:1.05rem;
+      font-style:italic; line-height:1.85;
+      color:var(--text); margin-bottom:2rem; margin-top:1rem;
+    }
+    .t-author { display:flex; align-items:center; gap:1rem; }
+    .t-avatar {
+      width:46px; height:46px; border-radius:50%;
+      border:1px solid var(--gold-dim);
+      background:var(--surface);
+      display:flex; align-items:center; justify-content:center;
+      font-family:var(--serif); font-size:1.1rem; color:var(--gold);
+      flex-shrink:0;
+    }
+    .t-name { font-size:.9rem; font-weight:500; color:var(--text); }
+    .t-role { font-size:.68rem; color:var(--text-60); letter-spacing:.1em; }
+
+    /* ─────────────────────────────────────────────
+       CHARTER / BOOKING
+    ───────────────────────────────────────────── */
+    #charter {
+      background:var(--bg); position:relative; overflow:hidden;
+    }
+    #charter::before {
+      content:''; position:absolute; top:0; left:0; right:0; height:1px;
+      background:linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    /* Animated background orbs */
+    .charter-orb {
+      position:absolute; border-radius:50%; filter:blur(100px);
+      pointer-events:none; opacity:.06;
+    }
+    .orb1 { width:600px; height:600px; background:var(--blue); top:-100px; right:-100px; animation:orbFloat 12s ease-in-out infinite; }
+    .orb2 { width:400px; height:400px; background:var(--gold); bottom:-50px; left:-50px; animation:orbFloat 9s ease-in-out infinite reverse; }
+    @keyframes orbFloat {
+      0%,100% { transform:translate(0,0) scale(1); }
+      50%      { transform:translate(30px,-30px) scale(1.1); }
+    }
+    .charter-inner {
+      display:grid; grid-template-columns:1fr 1fr;
+      gap:7rem; align-items:center;
+      position:relative;
+    }
+    .charter-form {
+      padding:3.5rem;
+      background:var(--glass); backdrop-filter:blur(24px);
+      border:1px solid rgba(201,168,76,.18);
+      position:relative;
+    }
+    .charter-form::before {
+      content:''; position:absolute;
+      top:0; left:0; right:0; height:2px;
+      background:linear-gradient(90deg, var(--gold), var(--blue-lt), var(--gold));
+      background-size:200%; animation:gradShift 4s linear infinite;
+    }
+    @keyframes gradShift { 0% { background-position:0%; } 100% { background-position:200%; } }
+    .f-title { font-family:var(--serif); font-size:2rem; font-weight:300; color:var(--text); margin-bottom:.4rem; }
+    .f-sub { font-size:.8rem; color:var(--text-60); line-height:1.7; margin-bottom:2rem; }
+    .f-group { margin-bottom:1.2rem; }
+    .f-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .f-group label {
+      display:block; font-size:.62rem; font-weight:600;
+      letter-spacing:.3em; text-transform:uppercase;
+      color:var(--gold); margin-bottom:.45rem;
+    }
+    .f-group input, .f-group select, .f-group textarea {
+      width:100%; padding:.8rem 1rem;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(201,168,76,.18);
+      color:var(--text);
+      font-family:var(--sans); font-size:.88rem; font-weight:300;
+      outline:none; transition:border-color .3s, background .3s;
+      cursor:none;
+    }
+    .f-group input:focus, .f-group select:focus, .f-group textarea:focus {
+      border-color:var(--gold);
+      background:rgba(201,168,76,.04);
+    }
+    .f-group select { appearance:none; }
+    .f-group textarea { resize:none; height:95px; }
+    .f-group input::placeholder, .f-group textarea::placeholder { color:var(--text-35); }
+    .f-group select option { background:var(--navy); color:var(--text); }
+    .f-submit {
+      width:100%; padding:1.1rem;
+      background:var(--gold); color:var(--bg);
+      border:none;
+      font-size:.72rem; font-weight:600;
+      letter-spacing:.25em; text-transform:uppercase;
+      cursor:none; margin-top:.5rem;
+      transition:background .3s, transform .2s, box-shadow .3s;
+    }
+    .f-submit:hover {
+      background:var(--gold-lt); transform:translateY(-2px);
+      box-shadow:0 10px 35px rgba(201,168,76,.3);
+    }
+    .charter-info .s-body { margin-bottom:3rem; }
+    .c-features { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-top:1rem; }
+    .c-feat { display:flex; align-items:flex-start; gap:.9rem; }
+    .c-icon {
+      width:38px; height:38px; flex-shrink:0;
+      border:1px solid var(--gold-dim);
+      display:flex; align-items:center; justify-content:center;
+      color:var(--gold);
+    }
+    .c-feat-title { font-size:.88rem; font-weight:500; color:var(--text); margin-bottom:.2rem; }
+    .c-feat-body { font-size:.75rem; color:var(--text-60); line-height:1.55; }
+
+    /* ─────────────────────────────────────────────
+       FOOTER
+    ───────────────────────────────────────────── */
+    footer {
+      background:var(--navy);
+      border-top:1px solid rgba(201,168,76,.1);
+      padding:5.5rem 0 2.5rem;
+    }
+    .footer-grid {
+      display:grid; grid-template-columns:2.2fr 1fr 1fr 1fr;
+      gap:4rem; margin-bottom:4rem;
+    }
+    .f-brand-name {
+      font-family:var(--serif); font-size:2.8rem;
+      font-weight:300; letter-spacing:.4em; color:var(--gold);
+      margin-bottom:1.2rem;
+    }
+    .f-brand-tag { font-size:.85rem; color:var(--text-60); line-height:1.85; max-width:300px; }
+    .f-social { display:flex; gap:.8rem; margin-top:2rem; }
+    .f-soc {
+      width:38px; height:38px;
+      border:1px solid rgba(201,168,76,.18);
+      display:flex; align-items:center; justify-content:center;
+      color:var(--text-60); transition:border-color .3s, color .3s;
+      cursor:none;
+    }
+    .f-soc:hover { border-color:var(--gold); color:var(--gold); }
+    .f-col-title {
+      font-size:.62rem; font-weight:600;
+      letter-spacing:.35em; text-transform:uppercase;
+      color:var(--gold); margin-bottom:1.6rem;
+    }
+    .f-links { list-style:none; display:flex; flex-direction:column; gap:.85rem; }
+    .f-links a {
+      font-size:.85rem; color:var(--text-60);
+      transition:color .3s, padding-left .3s;
+      cursor:none;
+    }
+    .f-links a:hover { color:var(--text); padding-left:5px; }
+    .footer-bottom {
+      border-top:1px solid rgba(201,168,76,.1);
+      padding-top:2rem;
+      display:flex; align-items:center; justify-content:space-between;
+      font-size:.72rem; color:var(--text-35);
+    }
+    .footer-bottom a { color:var(--text-35); transition:color .3s; cursor:none; }
+    .footer-bottom a:hover { color:var(--text-60); }
+
+    /* ─────────────────────────────────────────────
+       REAL PHOTOGRAPHY
+    ───────────────────────────────────────────── */
+    .hero-bg-photo {
+      position: absolute; inset: 0; z-index: -1;
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: center 40%;
+      filter: brightness(.22) saturate(1.5);
+    }
+    .y-photo {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover; z-index: 0;
+      filter: brightness(.82) saturate(1.12) contrast(1.04);
+      transition: transform .7s var(--ease);
+    }
+    .y-card:hover .y-photo { transform: scale(1.07); }
+    .y-card:hover .y-vis-inner { transform: none; }
+    .y-photo-overlay {
+      position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(
+        180deg,
+        rgba(5,8,15,.08) 0%,
+        rgba(5,8,15,.02) 35%,
+        rgba(5,8,15,.5) 70%,
+        rgba(5,8,15,.92) 100%
+      );
+      pointer-events: none;
+    }
+    .d-photo {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover; z-index: 0;
+      filter: brightness(.62) saturate(1.25) contrast(1.06);
+      transition: transform .7s var(--ease);
+    }
+    .d-card:hover .d-photo { transform: scale(1.07); }
+    .d-card:hover .d-inner { transform: none; }
+    .d-info { z-index: 2; }
+    .exp-panel-photo {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: center 30%;
+      filter: brightness(.38) saturate(1.15);
+      z-index: 0;
+    }
+
+    /* ─────────────────────────────────────────────
+       ANIMATION CLASSES
+    ───────────────────────────────────────────── */
+    .fade-up  { opacity:0; transform:translateY(45px); }
+    .fade-left  { opacity:0; transform:translateX(-50px); }
+    .fade-right { opacity:0; transform:translateX(50px); }
+    .stagger-children > * { opacity:0; transform:translateY(35px); }
+
+    /* ─────────────────────────────────────────────
+       RESPONSIVE
+    ───────────────────────────────────────────── */
+    @media(max-width:1200px) {
+      nav, nav.compact { padding-left:3rem; padding-right:3rem; }
+      .wrap { padding:0 3rem; }
+      .stats-grid { padding:0 3rem; }
+      .fleet-grid { grid-template-columns:repeat(2,1fr); }
+      .y-card.tall { grid-row:unset; }
+      .dest-grid { grid-template-columns:repeat(2,1fr); }
+      .d-card.d-wide { grid-column:span 2; }
+      .d-card.d-tall { grid-row:unset; }
+      .exp-inner { gap:4rem; }
+      .footer-grid { grid-template-columns:1fr 1fr; gap:2.5rem; }
+    }
+    @media(max-width:900px) {
+      .exp-inner,.charter-inner { grid-template-columns:1fr; }
+      .exp-visual { display:none; }
+      .test-grid { grid-template-columns:1fr 1fr; }
+      .stats-grid { grid-template-columns:1fr 1fr; }
+      .nav-links { display:none; }
+      nav, nav.compact { padding:1.2rem 2rem; }
+      .wrap { padding:0 2rem; }
+      .stats-grid { padding:0 2rem; }
+    }
+    @media(max-width:640px) {
+      .section { padding:5rem 0; }
+      .fleet-grid,.dest-grid,.test-grid { grid-template-columns:1fr; }
+      .d-card.d-wide,.d-card.d-tall { grid-column:unset; grid-row:unset; }
+      .footer-grid { grid-template-columns:1fr; gap:2rem; }
+      .c-features { grid-template-columns:1fr; }
+      .f-row { grid-template-columns:1fr; }
+      #cur,#cur-ring { display:none; }
+      body { cursor:auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CURSOR -->
+  <div id="cur"></div>
+  <div id="cur-ring"></div>
+
+  <!-- LOADER ─────────────────────────────────── -->
+  <div id="loader">
+    <div class="ld-logo" id="ld-logo">AZURE</div>
+    <div class="ld-bar-wrap"><div class="ld-bar" id="ld-bar"></div></div>
+    <div class="ld-pct" id="ld-pct">0%</div>
+  </div>
+
+  <!-- NAV ──────────────────────────────────── -->
+  <nav id="nav">
+    <div class="nav-logo">AZURE</div>
+    <ul class="nav-links">
+      <li><a href="#fleet">Fleet</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#destinations">Destinations</a></li>
+      <li><a href="#testimonials">Clients</a></li>
+      <li><a href="#charter" class="nav-cta">Charter Now</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO ─────────────────────────────────── -->
+  <section id="hero">
+    <img class="hero-bg-photo" src="https://images.unsplash.com/photo-1599383885524-8ab14dee8249?auto=format&fit=crop&w=1920&h=1080&q=85" alt="" aria-hidden="true" />
+    <div id="hero-canvas"></div>
+    <div class="hero-vignette"></div>
+    <div class="hero-content">
+      <p class="hero-eyebrow">Luxury Yacht Charters · Est. 2009</p>
+      <h1 class="hero-h1">
+        <span class="line"><span class="word">Charter</span></span>
+        <span class="line"><span class="word">The</span>&nbsp;<span class="word"><em>Extraordinary</em></span></span>
+      </h1>
+      <p class="hero-sub">
+        Bespoke yacht experiences across the world's most coveted waters.
+        Where uncompromising luxury meets the open horizon.
+      </p>
+      <div class="hero-actions">
+        <a href="#fleet" class="btn-primary">Explore Fleet</a>
+        <a href="#charter" class="btn-ghost">
+          Request Charter
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M13 8l-4-4M13 8l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="hero-scroll" id="hero-scroll">
+      <span class="scroll-lbl">Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- MARQUEE ────────────────────────────────── -->
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <div class="m-item">Mediterranean<span class="m-dot"></span></div>
+      <div class="m-item">Maldives<span class="m-dot"></span></div>
+      <div class="m-item">Amalfi Coast<span class="m-dot"></span></div>
+      <div class="m-item">Monaco<span class="m-dot"></span></div>
+      <div class="m-item">Santorini<span class="m-dot"></span></div>
+      <div class="m-item">Dubai<span class="m-dot"></span></div>
+      <div class="m-item">Caribbean<span class="m-dot"></span></div>
+      <div class="m-item">French Riviera<span class="m-dot"></span></div>
+      <div class="m-item">Ibiza<span class="m-dot"></span></div>
+      <div class="m-item">Seychelles<span class="m-dot"></span></div>
+      <div class="m-item">Mediterranean<span class="m-dot"></span></div>
+      <div class="m-item">Maldives<span class="m-dot"></span></div>
+      <div class="m-item">Amalfi Coast<span class="m-dot"></span></div>
+      <div class="m-item">Monaco<span class="m-dot"></span></div>
+      <div class="m-item">Santorini<span class="m-dot"></span></div>
+      <div class="m-item">Dubai<span class="m-dot"></span></div>
+      <div class="m-item">Caribbean<span class="m-dot"></span></div>
+      <div class="m-item">French Riviera<span class="m-dot"></span></div>
+      <div class="m-item">Ibiza<span class="m-dot"></span></div>
+      <div class="m-item">Seychelles<span class="m-dot"></span></div>
+    </div>
+  </div>
+
+  <!-- STATS ──────────────────────────────────── -->
+  <div class="stats-section">
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-num" data-to="120">0</div><div class="stat-lbl">Luxury Yachts</div></div>
+      <div class="stat"><div class="stat-num" data-to="48">0</div><div class="stat-lbl">Destinations</div></div>
+      <div class="stat"><div class="stat-num" data-to="15">0</div><div class="stat-lbl">Years of Excellence</div></div>
+      <div class="stat"><div class="stat-num" data-to="2400">0</div><div class="stat-lbl">Charters Completed</div></div>
+    </div>
+  </div>
+
+  <!-- FLEET ──────────────────────────────────── -->
+  <section id="fleet" class="section">
+    <div class="wrap">
+      <div class="fleet-head">
+        <div>
+          <div class="s-label fade-up">Our Fleet</div>
+          <h2 class="s-title fade-up">Vessels of <em>Distinction</em></h2>
+        </div>
+        <a href="#" class="btn-ghost fade-right">
+          View All Yachts
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M13 8l-4-4M13 8l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+
+      <div class="fleet-grid stagger-children">
+        <!-- Card 1 – Tall flagship -->
+        <div class="y-card tall">
+          <div class="y-vis">
+            <div class="y-vis-inner y-v1">
+              <img class="y-photo" src="https://images.unsplash.com/photo-1569263979104-865ab7cd8d13?auto=format&fit=crop&w=900&h=1200&q=88" alt="Superyacht Poseidon" loading="lazy" />
+              <div class="y-photo-overlay"></div>
+            </div>
+          </div>
+          <div class="y-info">
+            <p class="y-tag">Flagship · Superyacht</p>
+            <h3 class="y-name">POSEIDON</h3>
+            <div class="y-specs">
+              <span class="y-spec">
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M1 10L6 2L11 10" stroke="currentColor" stroke-width="1.5"/></svg>80m
+              </span>
+              <span class="y-spec">
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="4.5" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M2 11c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" stroke-width="1.5"/></svg>12 Guests
+              </span>
+              <span class="y-spec">8 Cabins</span>
+            </div>
+            <p class="y-price">€185,000<span>/ week</span></p>
+            <a href="#charter" class="y-cta">
+              Inquire
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M13 8l-4-4M13 8l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="y-card">
+          <div class="y-vis">
+            <div class="y-vis-inner y-v2">
+              <img class="y-photo" src="https://images.unsplash.com/photo-1598737285721-29346a5c9278?auto=format&fit=crop&w=900&h=560&q=88" alt="Motor Yacht Neptune" loading="lazy" />
+              <div class="y-photo-overlay"></div>
+            </div>
+          </div>
+          <div class="y-info">
+            <p class="y-tag">Motor Yacht</p>
+            <h3 class="y-name">NEPTUNE</h3>
+            <div class="y-specs">
+              <span class="y-spec">52m</span>
+              <span class="y-spec">10 Guests</span>
+              <span class="y-spec">5 Cabins</span>
+            </div>
+            <p class="y-price">€95,000<span>/ week</span></p>
+            <a href="#charter" class="y-cta">Inquire <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M13 8l-4-4M13 8l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="y-card">
+          <div class="y-vis">
+            <div class="y-vis-inner y-v3">
+              <img class="y-photo" src="https://images.unsplash.com/photo-1614350391736-ed8619d63c06?auto=format&fit=crop&w=900&h=560&q=88" alt="Sailing Yacht Athena" loading="lazy" />
+              <div class="y-photo-overlay"></div>
+            </div>
+          </div>
+          <div class="y-info">
+            <p class="y-tag">Sailing Yacht</p>
+            <h3 class="y-name">ATHENA</h3>
+            <div class="y-specs">
+              <span class="y-spec">45m</span>
+              <span class="y-spec">8 Guests</span>
+              <span class="y-spec">4 Cabins</span>
+            </div>
+            <p class="y-price">€72,000<span>/ week</span></p>
+            <a href="#charter" class="y-cta">Inquire <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M13 8l-4-4M13 8l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPERIENCE ─────────────────────────────── -->
+  <section id="experience" class="section">
+    <div class="wrap">
+      <div class="exp-inner">
+        <div>
+          <div class="s-label fade-left">The Azure Experience</div>
+          <h2 class="s-title fade-left">Where Every<br><em>Detail</em> Matters</h2>
+          <p class="s-body fade-left">
+            From the moment you step aboard, every element of your journey is curated with uncompromising attention to excellence. Our dedicated crew anticipates your every desire.
+          </p>
+          <div class="exp-list stagger-children">
+            <div class="exp-item">
+              <span class="exp-n">01</span>
+              <div>
+                <h4 class="exp-title">Bespoke Itineraries</h4>
+                <p class="exp-body">Every charter designed around your desires — from secluded anchorages to vibrant harbors and private island experiences.</p>
+              </div>
+            </div>
+            <div class="exp-item">
+              <span class="exp-n">02</span>
+              <div>
+                <h4 class="exp-title">Private Chef Service</h4>
+                <p class="exp-body">Award-winning chefs craft personalised menus with the finest local and international ingredients sourced at each port.</p>
+              </div>
+            </div>
+            <div class="exp-item">
+              <span class="exp-n">03</span>
+              <div>
+                <h4 class="exp-title">White-Glove Crew</h4>
+                <p class="exp-body">Highly trained professionals dedicated to anticipating every need with discrete, understated elegance.</p>
+              </div>
+            </div>
+            <div class="exp-item">
+              <span class="exp-n">04</span>
+              <div>
+                <h4 class="exp-title">Water Toys & Leisure</h4>
+                <p class="exp-body">A full suite of water sports equipment — from Seabobs to paddleboards — for the most exhilarating charter experience.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="exp-visual fade-right">
+          <div class="exp-panel">
+            <img class="exp-panel-photo" src="https://images.unsplash.com/photo-1597609490757-5fc92ead5cb1?auto=format&fit=crop&w=800&h=1100&q=88" alt="Superyacht at sea" loading="lazy" />
+            <div class="compass">
+              <div class="c-ring"></div>
+              <div class="c-ring"></div>
+              <div class="c-ring"></div>
+              <div class="c-ring"></div>
+              <div class="c-cross"></div>
+            </div>
+          </div>
+          <div class="exp-badge">
+            <div class="exp-badge-num">15+</div>
+            <div class="exp-badge-lbl">Years Crafting<br>Extraordinary Journeys</div>
+          </div>
+          <div class="exp-award">
+            <div class="exp-award-star">★★★★★</div>
+            <div class="exp-award-lbl">World's Best<br>Charter Co.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DESTINATIONS ───────────────────────────── -->
+  <section id="destinations" class="section">
+    <div class="wrap">
+      <div class="dest-head">
+        <div class="s-label fade-up">Destinations</div>
+        <h2 class="s-title fade-up">The World's Most<br><em>Coveted Waters</em></h2>
+      </div>
+      <div class="dest-grid stagger-children">
+        <div class="d-card d-wide">
+          <div class="d-bg"><div class="d-inner d-g1"><img class="d-photo" src="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1200&h=700&q=88" alt="Mediterranean" loading="lazy" /></div></div>
+          <div class="d-info"><h3 class="d-name">Mediterranean</h3><p class="d-meta">12 Curated Routes</p></div>
+        </div>
+        <div class="d-card d-tall">
+          <div class="d-bg"><div class="d-inner d-g4"><img class="d-photo" src="https://images.unsplash.com/photo-1776934121312-e256a6339bc1?auto=format&fit=crop&w=700&h=1200&q=88" alt="Monaco harbour" loading="lazy" /></div></div>
+          <div class="d-info"><h3 class="d-name">Monaco &amp; Riviera</h3><p class="d-meta">8 Routes Available</p></div>
+        </div>
+        <div class="d-card">
+          <div class="d-bg"><div class="d-inner d-g2"><img class="d-photo" src="https://images.unsplash.com/photo-1573843981267-be1999ff37cd?auto=format&fit=crop&w=700&h=500&q=88" alt="Maldives" loading="lazy" /></div></div>
+          <div class="d-info"><h3 class="d-name">Maldives</h3><p class="d-meta">6 Routes Available</p></div>
+        </div>
+        <div class="d-card">
+          <div class="d-bg"><div class="d-inner d-g3"><img class="d-photo" src="https://images.unsplash.com/photo-1533104816931-20fa691ff6ca?auto=format&fit=crop&w=700&h=500&q=88" alt="Santorini" loading="lazy" /></div></div>
+          <div class="d-info"><h3 class="d-name">Santorini</h3><p class="d-meta">5 Routes Available</p></div>
+        </div>
+        <div class="d-card">
+          <div class="d-bg"><div class="d-inner d-g5"><img class="d-photo" src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=700&h=500&q=88" alt="Dubai Marina" loading="lazy" /></div></div>
+          <div class="d-info"><h3 class="d-name">Dubai</h3><p class="d-meta">4 Routes Available</p></div>
+        </div>
+        <div class="d-card">
+          <div class="d-bg"><div class="d-inner d-g6"><img class="d-photo" src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=700&h=500&q=88" alt="Caribbean" loading="lazy" /></div></div>
+          <div class="d-info"><h3 class="d-name">Caribbean</h3><p class="d-meta">9 Routes Available</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS ───────────────────────────── -->
+  <section id="testimonials" class="section">
+    <div class="wrap">
+      <div class="test-head">
+        <div class="s-label">Client Stories</div>
+        <h2 class="s-title fade-up">Voices of <em>Excellence</em></h2>
+      </div>
+      <div class="test-grid stagger-children">
+        <div class="t-card">
+          <div class="t-quote">"</div>
+          <div class="t-stars"><span class="t-star">★</span><span class="t-star">★</span><span class="t-star">★</span><span class="t-star">★</span><span class="t-star">★</span></div>
+          <p class="t-text">An unparalleled experience from start to finish. The crew anticipated our every need, and Poseidon was nothing short of breathtaking. Azure has ruined us for any other charter.</p>
+          <div class="t-author">
+            <div class="t-avatar">JR</div>
+            <div><p class="t-name">James Richardson</p><p class="t-role">CEO · Monaco</p></div>
+          </div>
+        </div>
+        <div class="t-card">
+          <div class="t-quote">"</div>
+          <div class="t-stars"><span class="t-star">★</span><span class="t-star">★</span><span class="t-star">★</span><span class="t-star">★</span><span class="t-star">★</span></div>
+          <p class="t-text">The Mediterranean route curated by Azure was absolutely flawless. Every anchorage, every sunset, every dish — it exceeded our already extraordinary expectations.</p>
+          <div class="t-author">
+            <div class="t-avatar">SP</div>
+            <div><p class="t-name">Sofia Petrov</p><p class="t-role">Executive · Dubai</p></div>
+          </div>
+        </div>
+        <div class="t-card">
+          <div class="t-quote">"</div>
+          <div class="t-stars"><span class="t-star">★</span><span class="t-star">★</span><span class="t-star">★</span><span class="t-star">★</span><span class="t-star">★</span></div>
+          <p class="t-text">We have chartered with many companies worldwide, but Azure stands in a class entirely its own. The discretion, the professionalism — it was the finest week of our lives.</p>
+          <div class="t-author">
+            <div class="t-avatar">MT</div>
+            <div><p class="t-name">Michael Tanaka</p><p class="t-role">Entrepreneur · Tokyo</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHARTER ────────────────────────────────── -->
+  <section id="charter" class="section">
+    <div class="charter-orb orb1"></div>
+    <div class="charter-orb orb2"></div>
+    <div class="wrap">
+      <div class="charter-inner">
+        <div class="charter-info">
+          <div class="s-label fade-left">Begin Your Journey</div>
+          <h2 class="s-title fade-left">Charter Your<br>Perfect <em>Escape</em></h2>
+          <p class="s-body fade-left">
+            Our charter concierge team is available around the clock to design your bespoke experience — from selecting the perfect vessel to crafting every detail of your itinerary.
+          </p>
+          <div class="c-features fade-left">
+            <div class="c-feat">
+              <div class="c-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/></svg>
+              </div>
+              <div><p class="c-feat-title">5-Star Crew</p><p class="c-feat-body">Handpicked professionals with decades of experience</p></div>
+            </div>
+            <div class="c-feat">
+              <div class="c-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2" stroke-linecap="round"/></svg>
+              </div>
+              <div><p class="c-feat-title">24/7 Concierge</p><p class="c-feat-body">Always available to fulfil any request, any hour</p></div>
+            </div>
+            <div class="c-feat">
+              <div class="c-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+              </div>
+              <div><p class="c-feat-title">All Inclusive</p><p class="c-feat-body">Provisions, fuel, and port fees all included</p></div>
+            </div>
+            <div class="c-feat">
+              <div class="c-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+              </div>
+              <div><p class="c-feat-title">Global Network</p><p class="c-feat-body">48 destinations across 5 continents</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="charter-form fade-right">
+          <h3 class="f-title">Request a Charter</h3>
+          <p class="f-sub">Complete the form and our concierge will respond within 2 hours with a personalised proposal tailored to your vision.</p>
+          <form onsubmit="return false;">
+            <div class="f-row">
+              <div class="f-group"><label>First Name</label><input type="text" placeholder="Alexander" /></div>
+              <div class="f-group"><label>Last Name</label><input type="text" placeholder="Wright" /></div>
+            </div>
+            <div class="f-group"><label>Email Address</label><input type="email" placeholder="charter@email.com" /></div>
+            <div class="f-group"><label>Phone (optional)</label><input type="tel" placeholder="+1 555 000 0000" /></div>
+            <div class="f-row">
+              <div class="f-group">
+                <label>Destination</label>
+                <select>
+                  <option value="">Select destination</option>
+                  <option>Mediterranean</option>
+                  <option>Maldives</option>
+                  <option>Amalfi Coast</option>
+                  <option>Monaco &amp; Riviera</option>
+                  <option>Dubai</option>
+                  <option>Caribbean</option>
+                  <option>French Riviera</option>
+                  <option>Ibiza</option>
+                  <option>Seychelles</option>
+                </select>
+              </div>
+              <div class="f-group">
+                <label>Guests</label>
+                <select>
+                  <option>2 – 4 Guests</option>
+                  <option>4 – 8 Guests</option>
+                  <option>8 – 12 Guests</option>
+                  <option>12+ Guests</option>
+                </select>
+              </div>
+            </div>
+            <div class="f-row">
+              <div class="f-group"><label>Charter From</label><input type="date" /></div>
+              <div class="f-group"><label>Charter To</label><input type="date" /></div>
+            </div>
+            <div class="f-group">
+              <label>Special Requests</label>
+              <textarea placeholder="Tell us about your ideal charter experience, preferences, and any special occasions..."></textarea>
+            </div>
+            <button type="submit" class="f-submit">Submit Charter Request</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER ─────────────────────────────────── -->
+  <footer>
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <div class="f-brand-name">AZURE</div>
+          <p class="f-brand-tag">The world's most distinguished luxury yacht charter company. Crafting extraordinary experiences across the globe's most coveted waters since 2009.</p>
+          <div class="f-social">
+            <a href="#" class="f-soc" aria-label="Instagram">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5" fill="currentColor"/></svg>
+            </a>
+            <a href="#" class="f-soc" aria-label="LinkedIn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M8 11v6M8 8v.01M12 17v-6M12 11a3 3 0 016 0v6"/></svg>
+            </a>
+            <a href="#" class="f-soc" aria-label="YouTube">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="3"/><polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/></svg>
+            </a>
+            <a href="#" class="f-soc" aria-label="Twitter">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4l16 16M4 20L20 4" stroke-linecap="round"/></svg>
+            </a>
+          </div>
+        </div>
+        <div>
+          <p class="f-col-title">Fleet</p>
+          <ul class="f-links">
+            <li><a href="#">Superyachts</a></li>
+            <li><a href="#">Motor Yachts</a></li>
+            <li><a href="#">Sailing Yachts</a></li>
+            <li><a href="#">Catamarans</a></li>
+            <li><a href="#">Day Charters</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="f-col-title">Destinations</p>
+          <ul class="f-links">
+            <li><a href="#">Mediterranean</a></li>
+            <li><a href="#">Maldives</a></li>
+            <li><a href="#">Caribbean</a></li>
+            <li><a href="#">French Riviera</a></li>
+            <li><a href="#">Dubai</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="f-col-title">Company</p>
+          <ul class="f-links">
+            <li><a href="#">About Azure</a></li>
+            <li><a href="#">Our Story</a></li>
+            <li><a href="#">Press &amp; Media</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#charter">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 Azure Yacht Charters. All rights reserved.</p>
+        <p><a href="#">Privacy Policy</a> &nbsp;·&nbsp; <a href="#">Terms</a> &nbsp;·&nbsp; <a href="#">Cookie Policy</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ─────────────────────────────────────────
+       SCRIPTS
+  ──────────────────────────────────────────── -->
+  <script>
+  /* ── CURSOR ──────────────────────────────── */
+  const cur = document.getElementById('cur');
+  const ring = document.getElementById('cur-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cur.style.cssText = `left:${mx}px;top:${my}px`; });
+  (function tickRing() {
+    rx += (mx - rx) * .12;
+    ry += (my - ry) * .12;
+    ring.style.cssText = `left:${rx}px;top:${ry}px`;
+    requestAnimationFrame(tickRing);
+  })();
+  document.querySelectorAll('a,button,.y-card,.d-card,.t-card').forEach(el => {
+    el.addEventListener('mouseenter', () => document.body.classList.add('cur-grow'));
+    el.addEventListener('mouseleave', () => document.body.classList.remove('cur-grow'));
+  });
+
+  /* ── THREE.JS OCEAN ─────────────────────── */
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .1, 1000);
+  camera.position.set(0, 20, 50);
+  camera.lookAt(0, 0, 0);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.3;
+  document.getElementById('hero-canvas').appendChild(renderer.domElement);
+
+  // Ocean mesh
+  const SEG = 90;
+  const geo = new THREE.PlaneGeometry(250, 250, SEG, SEG);
+  geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0x0A1A30,
+    metalness: .05,
+    roughness: .08,
+    transparent: true,
+    opacity: .92,
+    side: THREE.DoubleSide,
+  });
+  const ocean = new THREE.Mesh(geo, mat);
+  scene.add(ocean);
+
+  // Particles (stars + spray)
+  const PTS = 2500;
+  const ptGeo = new THREE.BufferGeometry();
+  const ptPos = new Float32Array(PTS * 3);
+  for (let i = 0; i < PTS; i++) {
+    ptPos[i*3]   = (Math.random()-.5) * 500;
+    ptPos[i*3+1] = Math.random() * 120 + 8;
+    ptPos[i*3+2] = (Math.random()-.5) * 500;
+  }
+  ptGeo.setAttribute('position', new THREE.BufferAttribute(ptPos, 3));
+  const ptMat = new THREE.PointsMaterial({ color: 0xC9A84C, size: .35, transparent: true, opacity: .55 });
+  scene.add(new THREE.Points(ptGeo, ptMat));
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0x000818, 4));
+  const moon = new THREE.DirectionalLight(0xA0C0FF, 2.5);
+  moon.position.set(60, 120, -40);
+  scene.add(moon);
+  const glow1 = new THREE.PointLight(0x1040CC, 12, 200);
+  glow1.position.set(0, 25, 0);
+  scene.add(glow1);
+  const glow2 = new THREE.PointLight(0xC9A84C, 4, 160);
+  glow2.position.set(-40, 18, -20);
+  scene.add(glow2);
+
+  scene.fog = new THREE.FogExp2(0x05080F, .011);
+
+  const posAttr = geo.attributes.position;
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  let t = 0;
+  (function tick() {
+    requestAnimationFrame(tick);
+    t += .006;
+    for (let i = 0; i < posAttr.count; i++) {
+      const x = posAttr.getX(i), z = posAttr.getZ(i);
+      posAttr.setY(i,
+        Math.sin(x * .22 + t * 1.6) * .95 +
+        Math.sin(z * .28 + t * 1.3) * .75 +
+        Math.sin((x + z) * .14 + t * .9) * 1.35 +
+        Math.cos(x * .18 - z * .12 + t * .7) * .55
+      );
+    }
+    posAttr.needsUpdate = true;
+    geo.computeVertexNormals();
+    glow1.position.x = Math.sin(t * .6) * 35;
+    glow1.position.z = Math.cos(t * .4) * 20;
+    renderer.render(scene, camera);
+  })();
+
+  // Subtle parallax on mouse
+  document.addEventListener('mousemove', e => {
+    const nx = (e.clientX / innerWidth  - .5);
+    const ny = (e.clientY / innerHeight - .5);
+    camera.position.x += (nx * 4 - camera.position.x) * .025;
+    camera.position.z += (50 - ny * 3 - camera.position.z) * .025;
+    camera.lookAt(0, 0, 0);
+  });
+
+  /* ── CSS STAR DOTS for yacht cards ─────── */
+  ['stars1','stars2','stars3'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    for (let i = 0; i < 28; i++) {
+      const s = document.createElement('div');
+      s.className = 'y-star';
+      s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*55}%;--d:${(2+Math.random()*3).toFixed(1)}s;animation-delay:${(Math.random()*3).toFixed(1)}s`;
+      el.appendChild(s);
+    }
+  });
+
+  /* ── LOADER ──────────────────────────────── */
+  const ldLogo = document.getElementById('ld-logo');
+  const ldBar  = document.getElementById('ld-bar');
+  const ldPct  = document.getElementById('ld-pct');
+  const loaderEl = document.getElementById('loader');
+
+  gsap.to(ldLogo, { opacity: 1, y: 0, duration: .9, ease: 'power3.out', delay: .1 });
+
+  let pct = 0;
+  const loaderTick = setInterval(() => {
+    pct += Math.random() * 18 + 4;
+    if (pct > 100) pct = 100;
+    const pFloor = Math.floor(pct);
+    ldBar.style.width = pFloor + '%';
+    ldPct.textContent = pFloor + '%';
+    if (pct >= 100) {
+      clearInterval(loaderTick);
+      setTimeout(() => {
+        gsap.to(loaderEl, {
+          opacity: 0, duration: .9, delay: .3, ease: 'power2.inOut',
+          onComplete: () => {
+            loaderEl.style.display = 'none';
+            startHero();
+          }
+        });
+      }, 250);
+    }
+  }, 100);
+
+  /* ── HERO ENTRANCE ───────────────────────── */
+  function startHero() {
+    gsap.to('.hero-eyebrow', { opacity: 1, duration: .8, delay: .1 });
+    gsap.to('.hero-h1 .word', { y: 0, duration: 1.1, stagger: .14, ease: 'expo.out', delay: .25 });
+    gsap.to('.hero-sub',      { opacity: 1, duration: .8, delay: .85 });
+    gsap.to('.hero-actions',  { opacity: 1, duration: .8, delay: 1.05 });
+    gsap.to('#hero-scroll',   { opacity: 1, duration: .8, delay: 1.6 });
+  }
+
+  /* ── SCROLL ANIMATIONS ───────────────────── */
+  gsap.registerPlugin(ScrollTrigger);
+
+  ScrollTrigger.create({
+    start: 'top -90',
+    onEnter:     () => document.getElementById('nav').classList.add('compact'),
+    onLeaveBack: () => document.getElementById('nav').classList.remove('compact'),
+  });
+
+  gsap.utils.toArray('.fade-up').forEach(el => {
+    gsap.fromTo(el, { opacity:0, y:45 }, {
+      opacity:1, y:0, duration:.95, ease:'power3.out',
+      scrollTrigger: { trigger:el, start:'top 88%', toggleActions:'play none none none' }
+    });
+  });
+  gsap.utils.toArray('.fade-left').forEach(el => {
+    gsap.fromTo(el, { opacity:0, x:-55 }, {
+      opacity:1, x:0, duration:.95, ease:'power3.out',
+      scrollTrigger: { trigger:el, start:'top 88%', toggleActions:'play none none none' }
+    });
+  });
+  gsap.utils.toArray('.fade-right').forEach(el => {
+    gsap.fromTo(el, { opacity:0, x:55 }, {
+      opacity:1, x:0, duration:.95, ease:'power3.out',
+      scrollTrigger: { trigger:el, start:'top 88%', toggleActions:'play none none none' }
+    });
+  });
+  gsap.utils.toArray('.stagger-children').forEach(wrap => {
+    gsap.fromTo(wrap.children, { opacity:0, y:40 }, {
+      opacity:1, y:0, duration:.75, stagger:.13, ease:'power3.out',
+      scrollTrigger: { trigger:wrap, start:'top 82%', toggleActions:'play none none none' }
+    });
+  });
+
+  // Stats counter
+  gsap.utils.toArray('.stat-num').forEach(el => {
+    const target = +el.dataset.to;
+    ScrollTrigger.create({
+      trigger: el, start: 'top 88%', once: true,
+      onEnter: () => {
+        let cur = 0;
+        const inc = target / 80;
+        const id = setInterval(() => {
+          cur += inc;
+          if (cur >= target) { cur = target; clearInterval(id); }
+          el.textContent = Math.floor(cur).toLocaleString() + '+';
+        }, 20);
+      }
+    });
+  });
+
+  // Hero parallax
+  gsap.to('#hero-canvas', {
+    y: '22%', ease: 'none',
+    scrollTrigger: { trigger:'#hero', start:'top top', end:'bottom top', scrub:true }
+  });
+  </script>
+</body>
+</html>

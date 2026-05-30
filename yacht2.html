@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AZURE — POSEIDON · 3D Vessel Experience</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,200;0,300;0,400;1,200;1,300;1,400&family=DM+Sans:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+/* ── RESET ── */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --gold:#C9A84C;--gold-l:#E8C87A;--gold-faint:rgba(201,168,76,.12);
+  --bg:#000;--white:#F0EDE6;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'DM Sans',system-ui,sans-serif;
+}
+html{background:#000;overflow-x:hidden}
+body{min-height:100%;background:#000;overflow-x:hidden}
+body{cursor:none}
+a{color:inherit;text-decoration:none}
+
+/* ── CUSTOM CURSOR ── */
+#cur{position:fixed;top:0;left:0;z-index:9999;width:8px;height:8px;background:var(--gold);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);transition:width .25s,height .25s;mix-blend-mode:screen}
+#cur-r{position:fixed;top:0;left:0;z-index:9998;width:36px;height:36px;border:1px solid rgba(201,168,76,.4);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);transition:width .3s,height .3s,opacity .3s}
+
+/* ── LOADER ── */
+#loader{position:fixed;inset:0;z-index:5000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;transition:opacity 1.6s ease}
+#loader.out{opacity:0;pointer-events:none}
+.ld-wordmark{font-family:var(--serif);font-size:3.2rem;font-weight:200;letter-spacing:.45em;color:var(--gold);margin-bottom:.6rem}
+.ld-vessel{font-family:var(--sans);font-size:.52rem;letter-spacing:.36em;text-transform:uppercase;color:rgba(201,168,76,.35);margin-bottom:3rem}
+.ld-bar{width:180px;height:1px;background:rgba(201,168,76,.1);overflow:hidden}
+.ld-prog{height:100%;width:0;background:var(--gold);transition:width .2s ease}
+.ld-pct{font-family:var(--sans);font-size:.5rem;letter-spacing:.2em;color:rgba(201,168,76,.3);margin-top:1rem}
+
+/* ── STAGE (fixed full-screen) ── */
+#stage{position:fixed;inset:0;z-index:0}
+
+/* ── VIDEO LAYERS ── */
+.vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease;pointer-events:none}
+.vid.active{opacity:1}
+
+/* ── CINEMATIC LETTERBOX ── */
+#lbox-t,#lbox-b{position:fixed;left:0;right:0;z-index:20;background:#000;pointer-events:none;transition:height .8s ease}
+#lbox-t{top:0;height:11vh}
+#lbox-b{bottom:0;height:9vh}
+
+/* ── DARK SIDE GRADIENT (for text legibility) ── */
+#grad-l{position:fixed;top:0;left:0;bottom:0;width:55%;background:linear-gradient(to right,rgba(0,0,0,.72) 0%,rgba(0,0,0,.42) 50%,transparent 100%);z-index:15;pointer-events:none;transition:opacity .6s}
+#vignette{position:fixed;inset:0;z-index:14;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.55) 100%);pointer-events:none}
+
+/* ── PROGRESS LINE (left edge) ── */
+#prog-line{position:fixed;left:0;top:11vh;bottom:9vh;width:2px;z-index:30;background:rgba(201,168,76,.08)}
+#prog-fill{position:absolute;top:0;left:0;width:100%;height:0%;background:var(--gold);transition:height .1s linear}
+
+/* ── CHAPTER INDICATOR (left, vertical) ── */
+#chapter-ui{position:fixed;left:2.6rem;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;opacity:0;transition:opacity .6s}
+#chapter-ui.on{opacity:1}
+#ch-num{font-family:var(--sans);font-size:.5rem;letter-spacing:.28em;text-transform:uppercase;color:rgba(201,168,76,.45)}
+#ch-dots{display:flex;flex-direction:column;gap:.6rem;margin:.4rem 0}
+.ch-dot{width:3px;height:3px;border-radius:50%;background:rgba(201,168,76,.2);cursor:pointer;transition:all .35s}
+.ch-dot.act{background:var(--gold);transform:scaleX(1);height:18px;border-radius:2px}
+#ch-name{font-family:var(--sans);font-size:.48rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(201,168,76,.35);writing-mode:vertical-lr;transform:rotate(180deg);margin-top:.4rem}
+
+/* ── NAV ── */
+#nav{position:fixed;top:0;left:0;right:0;z-index:35;padding:0 3rem;height:11vh;display:flex;align-items:center;justify-content:space-between;opacity:0;transition:opacity .8s}
+#nav.on{opacity:1}
+.nav-logo{font-family:var(--serif);font-size:1.45rem;font-weight:200;letter-spacing:.36em;color:var(--gold)}
+.nav-links{display:flex;gap:2.8rem;align-items:center}
+.nav-lnk{font-family:var(--sans);font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(240,237,230,.36);transition:color .3s}
+.nav-lnk:hover{color:var(--gold)}
+.nav-cta{padding:.45rem 1.4rem;border:1px solid rgba(201,168,76,.45);font-family:var(--sans);font-size:.56rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);background:rgba(201,168,76,.07);backdrop-filter:blur(10px);transition:background .3s}
+.nav-cta:hover{background:rgba(201,168,76,.18)}
+
+/* ── TEXT PANEL (bottom-left) ── */
+#text-panel{position:fixed;bottom:9vh;left:0;right:0;z-index:30;padding:0 3rem 3rem;pointer-events:none}
+.tp{position:absolute;bottom:0;left:3rem;right:3rem;padding-bottom:3rem;opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease;pointer-events:none}
+.tp.on{opacity:1;transform:translateY(0);pointer-events:auto}
+.tp-eye{font-family:var(--sans);font-size:.55rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(201,168,76,.7);margin-bottom:1rem;display:flex;align-items:center;gap:1rem}
+.tp-eye::before{content:'';width:28px;height:1px;background:var(--gold);opacity:.5;flex-shrink:0}
+.tp-title{font-family:var(--serif);font-size:clamp(2.8rem,5.5vw,6.5rem);font-weight:200;line-height:.95;letter-spacing:.02em;color:var(--white);margin-bottom:1.4rem}
+.tp-title em{font-style:italic;color:var(--gold-l)}
+.tp-body{font-family:var(--sans);font-size:.82rem;font-weight:300;line-height:1.85;color:rgba(240,237,230,.5);max-width:480px;margin-bottom:1.8rem}
+.tp-specs{display:flex;flex-direction:column;gap:.6rem;margin-bottom:1.8rem}
+.tp-spec{font-family:var(--sans);font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:rgba(240,237,230,.35);display:flex;align-items:center;gap:.8rem}
+.tp-spec::before{content:'';width:16px;height:1px;background:var(--gold);opacity:.6;flex-shrink:0}
+.tp-btns{display:flex;gap:1rem;flex-wrap:wrap}
+.tp-btn{padding:.7rem 2rem;border:1px solid rgba(201,168,76,.4);font-family:var(--sans);font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);background:rgba(201,168,76,.07);backdrop-filter:blur(12px);transition:background .3s;display:inline-flex;align-items:center;gap:.6rem;pointer-events:auto}
+.tp-btn:hover{background:rgba(201,168,76,.18)}
+.tp-btn-solid{background:rgba(201,168,76,.18);border-color:var(--gold)}
+
+/* ── STATS STRIP (right side) ── */
+#stats{position:fixed;right:3rem;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:2rem;opacity:0;transition:opacity .8s;text-align:right}
+#stats.on{opacity:1}
+.st-n{font-family:var(--serif);font-size:2.2rem;font-weight:200;color:var(--gold-l);line-height:1}
+.st-l{font-family:var(--sans);font-size:.48rem;letter-spacing:.22em;text-transform:uppercase;color:rgba(240,237,230,.28);margin-top:.2rem}
+
+/* ── SCROLL HINT ── */
+#scroll-hint{position:fixed;bottom:9vh;left:50%;transform:translateX(-50%);z-index:30;text-align:center;padding-bottom:2rem;opacity:0;transition:opacity .8s}
+#scroll-hint.on{opacity:1}
+#scroll-hint.off{opacity:0;pointer-events:none}
+.sh-txt{font-family:var(--sans);font-size:.5rem;letter-spacing:.32em;text-transform:uppercase;color:rgba(201,168,76,.4);margin-bottom:.8rem}
+.sh-line{width:1px;height:40px;background:linear-gradient(to bottom,var(--gold),transparent);margin:0 auto;animation:shAnim 2.2s ease-in-out infinite}
+@keyframes shAnim{0%,100%{transform:scaleY(1);opacity:.8}50%{transform:scaleY(.4);opacity:.15}}
+
+/* ── VIDEO LOAD INDICATOR ── */
+#vid-loading{position:fixed;bottom:9vh;right:3rem;z-index:30;font-family:var(--sans);font-size:.48rem;letter-spacing:.22em;text-transform:uppercase;color:rgba(201,168,76,.3);opacity:0;transition:opacity .4s}
+#vid-loading.on{opacity:1}
+
+/* ── SCROLLER (drives scroll height) ── */
+#scroller{position:relative;height:600vh;z-index:1}
+
+/* ── MOBILE ── */
+@media(max-width:768px){
+  #nav{padding:0 1.5rem}
+  .nav-links{display:none}
+  #text-panel,.tp{left:1.5rem;right:1.5rem;padding-left:0;padding-right:0}
+  #text-panel{padding:0 1.5rem 2rem}
+  .tp-title{font-size:clamp(2.2rem,9vw,3.5rem)}
+  #stats{right:1.5rem;gap:1.4rem}
+  .st-n{font-size:1.6rem}
+  #chapter-ui{left:1.2rem}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-r"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="ld-wordmark">AZURE</div>
+  <div class="ld-vessel">Poseidon · 58M Superyacht</div>
+  <div class="ld-bar"><div class="ld-prog" id="ldprog"></div></div>
+  <div class="ld-pct" id="ldpct">0%</div>
+</div>
+
+<!-- STAGE -->
+<div id="stage">
+  <!-- 4 video layers — stacked, opacity-crossfaded -->
+  <video id="v0" class="vid active" muted playsinline preload="auto"
+    src="Luxury_superyacht_at_sea_202605301919.mp4"></video>
+  <video id="v1" class="vid" muted playsinline preload="metadata"
+    src="Superyacht_bow_on_Mediterranean_sea_202605301918.mp4"></video>
+  <video id="v2" class="vid" muted playsinline preload="metadata"
+    src="Superyacht_hull_at_sea_202605301918.mp4"></video>
+  <video id="v3" class="vid" muted playsinline preload="metadata"
+    src="Superyacht_at_sea_sunset_202605301918.mp4"></video>
+</div>
+
+<!-- CINEMATIC BARS -->
+<div id="lbox-t"></div>
+<div id="lbox-b"></div>
+
+<!-- OVERLAYS -->
+<div id="grad-l"></div>
+<div id="vignette"></div>
+
+<!-- PROGRESS LINE -->
+<div id="prog-line"><div id="prog-fill"></div></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="index.html" class="nav-logo">AZURE</a>
+  <div class="nav-links">
+    <a href="index.html" class="nav-lnk">Fleet</a>
+    <a href="index.html#destinations" class="nav-lnk">Destinations</a>
+    <a href="index.html#charter" class="nav-lnk">Charter</a>
+  </div>
+  <a href="index.html#charter" class="nav-lnk nav-cta">Charter Now</a>
+</nav>
+
+<!-- CHAPTER INDICATOR -->
+<div id="chapter-ui">
+  <div id="ch-num">01 / 04</div>
+  <div id="ch-dots">
+    <div class="ch-dot act" data-ch="0"></div>
+    <div class="ch-dot" data-ch="1"></div>
+    <div class="ch-dot" data-ch="2"></div>
+    <div class="ch-dot" data-ch="3"></div>
+  </div>
+  <div id="ch-name">Establishing</div>
+</div>
+
+<!-- STATS (right side) -->
+<div id="stats">
+  <div><div class="st-n">58<span style="font-size:1rem;color:rgba(240,237,230,.3)">m</span></div><div class="st-l">Length Overall</div></div>
+  <div><div class="st-n">22<span style="font-size:1rem;color:rgba(240,237,230,.3)">kn</span></div><div class="st-l">Max Speed</div></div>
+  <div><div class="st-n">12</div><div class="st-l">Guest Suites</div></div>
+</div>
+
+<!-- TEXT PANELS -->
+<div id="text-panel">
+
+  <!-- Chapter 1A: Establishing -->
+  <div class="tp" id="tp0">
+    <div class="tp-eye">Azure Flagship · POSEIDON</div>
+    <h1 class="tp-title">The Future<br>of <em>Sailing.</em></h1>
+    <p class="tp-body">A 58-metre superyacht built where naval precision meets the ambitions of the extraordinary. Scroll to explore every angle.</p>
+    <a href="index.html#charter" class="tp-btn">View Charter Options <svg width="12" height="6" fill="none" viewBox="0 0 12 6"><path d="M0 3h11M8.5 1l2.5 2L8.5 5" stroke="currentColor"/></svg></a>
+  </div>
+
+  <!-- Chapter 1B: Speed -->
+  <div class="tp" id="tp1">
+    <div class="tp-eye">Performance · Velocity</div>
+    <h2 class="tp-title">Built to<br><em>Command.</em></h2>
+    <p class="tp-body">Twin MTU powerplants drive her to 22 knots. With a 7,000nm range, no horizon is out of reach.</p>
+    <div class="tp-specs">
+      <div class="tp-spec">22 Knots Maximum Speed</div>
+      <div class="tp-spec">7,000 NM Cruising Range</div>
+      <div class="tp-spec">2 × MTU 16V 2000 M96L</div>
+    </div>
+  </div>
+
+  <!-- Chapter 2A: Bow -->
+  <div class="tp" id="tp2">
+    <div class="tp-eye">Front View · Dead Ahead</div>
+    <h2 class="tp-title">58 Metres<br>of <em>Intent.</em></h2>
+    <p class="tp-body">Confronted head-on, her bow speaks the language of displacement yachts: precise, confident, resolute.</p>
+  </div>
+
+  <!-- Chapter 2B: Construction -->
+  <div class="tp" id="tp3">
+    <div class="tp-eye">Naval Architecture · CFD</div>
+    <h2 class="tp-title">Designed<br>by <em>Science.</em></h2>
+    <p class="tp-body">Ten thousand hours of computational fluid dynamics resolved into a hull form that moves through water the way a blade moves through air.</p>
+    <div class="tp-specs">
+      <div class="tp-spec">Vacuum-infused composite hull</div>
+      <div class="tp-spec">Benetti SpA, Livorno · 2021</div>
+      <div class="tp-spec">Lloyd's Register Classification</div>
+    </div>
+  </div>
+
+  <!-- Chapter 3A: Hull -->
+  <div class="tp" id="tp4">
+    <div class="tp-eye">Hull Detail · Craftsmanship</div>
+    <h2 class="tp-title">Every<br><em>Millimetre.</em></h2>
+    <p class="tp-body">Clearcoat gelcoat. A gold pinstripe applied by hand — 23.8 metres, unbroken, from stem to stern.</p>
+    <div class="tp-specs">
+      <div class="tp-spec">Clearcoat gelcoat · Composite hull</div>
+      <div class="tp-spec">Gold pinstripe — 23.8m</div>
+      <div class="tp-spec">Navy boot stripe</div>
+    </div>
+  </div>
+
+  <!-- Chapter 3B: Decks -->
+  <div class="tp" id="tp5">
+    <div class="tp-eye">Above Deck · Superstructure</div>
+    <h2 class="tp-title">Three<br><em>Levels.</em></h2>
+    <p class="tp-body">Radar arch, satellite dome, flybridge, sun deck with jacuzzi — each level a world unto itself, rising in purpose toward the sky.</p>
+    <div class="tp-specs">
+      <div class="tp-spec">Helipad — full certification</div>
+      <div class="tp-spec">Infinity jacuzzi · sun deck</div>
+      <div class="tp-spec">1,200 m² total deck space</div>
+    </div>
+  </div>
+
+  <!-- Chapter 4A: Sunset wide -->
+  <div class="tp" id="tp6">
+    <div class="tp-eye">Mediterranean · Golden Hour</div>
+    <h2 class="tp-title">Pure<br><em>Velocity.</em></h2>
+    <p class="tp-body">At speed in the Mediterranean, POSEIDON is at her most alive. The light falls gold. The sea parts. Everything else disappears.</p>
+  </div>
+
+  <!-- Chapter 4B: Experience -->
+  <div class="tp" id="tp7">
+    <div class="tp-eye">Life Aboard · The Experience</div>
+    <h2 class="tp-title">Twelve<br><em>Suites.</em></h2>
+    <p class="tp-body">Designed by Romain Renard Studio (Monaco). Warm walnut against cool Carrara marble. A private home that moves at 22 knots.</p>
+    <div class="tp-specs">
+      <div class="tp-spec">12 guest suites · full-beam master</div>
+      <div class="tp-spec">Michelin-trained resident chefs</div>
+      <div class="tp-spec">Hammam · spa · private cinema</div>
+    </div>
+  </div>
+
+  <!-- Chapter 4C: CTA -->
+  <div class="tp" id="tp8">
+    <div class="tp-eye">Your Voyage · Charter Now</div>
+    <h2 class="tp-title">The World<br>is <em>Yours.</em></h2>
+    <p class="tp-body">Mediterranean summers. Maldivian winters. Let our charter specialists design an itinerary as singular as your ambitions.</p>
+    <div class="tp-specs">
+      <div class="tp-spec">From €280,000 / week</div>
+      <div class="tp-spec">All destinations · 16-person crew</div>
+    </div>
+    <div class="tp-btns">
+      <a href="index.html#charter" class="tp-btn tp-btn-solid">Charter Enquiry</a>
+      <a href="index.html" class="tp-btn">View Full Fleet</a>
+    </div>
+  </div>
+
+</div>
+
+<!-- SCROLL HINT -->
+<div id="scroll-hint"><div class="sh-txt">Scroll to explore</div><div class="sh-line"></div></div>
+
+<!-- VIDEO LOADING INDICATOR -->
+<div id="vid-loading">Loading…</div>
+
+<!-- SCROLL DRIVER -->
+<div id="scroller"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   CURSOR
+═══════════════════════════════════════════ */
+const cur=document.getElementById('cur'), curR=document.getElementById('cur-r');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+(function curTick(){
+  rx+=(mx-rx)*.12; ry+=(my-ry)*.12;
+  cur.style.left=mx+'px'; cur.style.top=my+'px';
+  curR.style.left=rx+'px'; curR.style.top=ry+'px';
+  requestAnimationFrame(curTick);
+})();
+
+/* ═══════════════════════════════════════════
+   VIDEO SETUP
+   4 clips mapped to scroll progress ranges.
+   Within each range, video.currentTime scrubs.
+═══════════════════════════════════════════ */
+const CHAPTERS = [
+  {
+    vid: document.getElementById('v0'),
+    start: 0.00, end: 0.34,
+    panels: ['tp0','tp1'],       // text panels active in this chapter
+    num: '01', name: 'Establishing'
+  },
+  {
+    vid: document.getElementById('v1'),
+    start: 0.34, end: 0.55,
+    panels: ['tp2','tp3'],
+    num: '02', name: 'Bow On'
+  },
+  {
+    vid: document.getElementById('v2'),
+    start: 0.55, end: 0.74,
+    panels: ['tp4','tp5'],
+    num: '03', name: 'Hull Detail'
+  },
+  {
+    vid: document.getElementById('v3'),
+    start: 0.74, end: 1.00,
+    panels: ['tp6','tp7','tp8'],
+    num: '04', name: 'Golden Hour'
+  },
+];
+
+// Panel scroll thresholds — evenly distributed within each chapter
+const PANELS = [];
+CHAPTERS.forEach(ch => {
+  const n = ch.panels.length;
+  ch.panels.forEach((pid, i) => {
+    const frac = i / n;
+    const threshold = ch.start + frac * (ch.end - ch.start);
+    PANELS.push({ id: pid, threshold, chIdx: CHAPTERS.indexOf(ch) });
+  });
+});
+
+/* ── LOADER ── */
+const ldProg = document.getElementById('ldprog');
+const ldPct  = document.getElementById('ldpct');
+let ldV = 0;
+const ldIv = setInterval(() => {
+  ldV += Math.random() * 8 + 3;
+  if (ldV >= 88) { ldV = 88; clearInterval(ldIv); }
+  ldProg.style.width = ldV + '%';
+  ldPct.textContent = Math.round(ldV) + '%';
+}, 80);
+
+let launched = false;
+function launch() {
+  if (launched) return; launched = true;
+  ldV = 100; ldProg.style.width = '100%'; ldPct.textContent = '100%';
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('out');
+    document.getElementById('nav').classList.add('on');
+    document.getElementById('chapter-ui').classList.add('on');
+    document.getElementById('stats').classList.add('on');
+    document.getElementById('scroll-hint').classList.add('on');
+    setActivePanel('tp0');
+    setChapter(0);
+  }, 500);
+}
+
+// Launch when first video is ready or after 5s max
+CHAPTERS[0].vid.addEventListener('canplay', launch, { once: true });
+setTimeout(launch, 5000);
+
+/* ── VIDEO LOADING INDICATOR ── */
+const vidLoad = document.getElementById('vid-loading');
+CHAPTERS.forEach(ch => {
+  ch.vid.addEventListener('waiting', () => vidLoad.classList.add('on'));
+  ch.vid.addEventListener('canplay', () => vidLoad.classList.remove('on'));
+});
+
+/* ═══════════════════════════════════════════
+   UI STATE
+═══════════════════════════════════════════ */
+const chNum  = document.getElementById('ch-num');
+const chName = document.getElementById('ch-name');
+const chDots = document.querySelectorAll('.ch-dot');
+let activeChIdx = -1, activePanelId = '';
+
+function setChapter(idx) {
+  if (idx === activeChIdx) return;
+  activeChIdx = idx;
+  const ch = CHAPTERS[idx];
+  chNum.textContent = ch.num + ' / 04';
+  chName.textContent = ch.name;
+  chDots.forEach((d, i) => d.classList.toggle('act', i === idx));
+  // Crossfade videos
+  CHAPTERS.forEach((c, i) => c.vid.classList.toggle('active', i === idx));
+}
+
+function setActivePanel(id) {
+  if (id === activePanelId) return;
+  activePanelId = id;
+  document.querySelectorAll('.tp').forEach(el => el.classList.remove('on'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('on');
+}
+
+// Chapter dot clicks
+chDots.forEach((d, i) => {
+  d.addEventListener('click', () => {
+    const ch = CHAPTERS[i];
+    const y = ch.start * (document.getElementById('scroller').offsetHeight - window.innerHeight);
+    window.scrollTo({ top: y, behavior: 'smooth' });
+  });
+});
+
+/* ═══════════════════════════════════════════
+   SCROLL → SCRUB
+═══════════════════════════════════════════ */
+let lastScrollY = 0, rafPending = false;
+
+function onScroll() {
+  lastScrollY = window.scrollY;
+  if (!rafPending) { rafPending = true; requestAnimationFrame(scrub); }
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+
+function scrub() {
+  rafPending = false;
+
+  // Use full document scroll height — not element offsetHeight
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  if (maxScroll <= 0) return;
+
+  const prog = Math.max(0, Math.min(1, lastScrollY / maxScroll));
+
+  // Progress line
+  document.getElementById('prog-fill').style.height = (prog * 100) + '%';
+
+  // Hide scroll hint once scrolled
+  if (prog > 0.015) document.getElementById('scroll-hint').classList.add('off');
+
+  // Find active chapter
+  let chIdx = 0;
+  for (let i = CHAPTERS.length - 1; i >= 0; i--) {
+    if (prog >= CHAPTERS[i].start) { chIdx = i; break; }
+  }
+  setChapter(chIdx);
+
+  // Scrub active video — seek every frame (0.033s threshold = 1 frame @30fps)
+  const ch = CHAPTERS[chIdx];
+  const localProg = (prog - ch.start) / Math.max(0.001, ch.end - ch.start);
+  const clamped = Math.max(0, Math.min(1, localProg));
+  const vid = ch.vid;
+  if (vid.duration && isFinite(vid.duration)) {
+    const target = clamped * vid.duration;
+    if (Math.abs(vid.currentTime - target) > 0.033) {
+      try { vid.currentTime = target; } catch(e) {}
+    }
+  }
+
+  // Find active text panel
+  let panelId = PANELS[0].id;
+  for (let i = PANELS.length - 1; i >= 0; i--) {
+    if (prog >= PANELS[i].threshold) { panelId = PANELS[i].id; break; }
+  }
+  setActivePanel(panelId);
+
+  // Stats: show only on chapters 0-1
+  document.getElementById('stats').style.opacity = chIdx < 2 ? '' : '0';
+}
+
+/* ═══════════════════════════════════════════
+   KEYBOARD NAV
+═══════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  const maxScroll = document.getElementById('scroller').offsetHeight - window.innerHeight;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    const next = Math.min(activeChIdx + 1, CHAPTERS.length - 1);
+    window.scrollTo({ top: CHAPTERS[next].start * maxScroll, behavior: 'smooth' });
+  }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    const prev = Math.max(activeChIdx - 1, 0);
+    window.scrollTo({ top: CHAPTERS[prev].start * maxScroll, behavior: 'smooth' });
+  }
+});
+
+/* ═══════════════════════════════════════════
+   PRELOAD NEXT VIDEO WHEN APPROACHING TRANSITION
+═══════════════════════════════════════════ */
+function preloadNext(chIdx) {
+  const next = CHAPTERS[chIdx + 1];
+  if (next && next.vid.preload !== 'auto') {
+    next.vid.preload = 'auto';
+    next.vid.load();
+  }
+}
+
+// Watch scroll for pre-loads (10% before transition)
+window.addEventListener('scroll', () => {
+  const maxScroll = document.getElementById('scroller').offsetHeight - window.innerHeight;
+  const prog = window.scrollY / maxScroll;
+  CHAPTERS.forEach((ch, i) => {
+    if (prog > ch.end - 0.1) preloadNext(i);
+  });
+}, { passive: true });
+
+/* ═══════════════════════════════════════════
+   RESIZE
+═══════════════════════════════════════════ */
+window.addEventListener('resize', () => {
+  lastScrollY = window.scrollY;
+  requestAnimationFrame(scrub);
+});
+
+// Trigger scrub on load and on every resize
+window.addEventListener('load', () => { lastScrollY = window.scrollY; scrub(); });
+requestAnimationFrame(scrub);
+</script>
+</body>
+</html>
